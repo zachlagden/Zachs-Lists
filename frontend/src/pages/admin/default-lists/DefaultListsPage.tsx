@@ -3,7 +3,12 @@ import { useState } from 'react';
 import { defaultConfigQuery, defaultSyncQuery } from '../../../api/admin';
 import { defaultListsQuery } from '../../../api/lists';
 import { Button } from '../../../components/ui/Button';
+import { SITE_URL } from '../../../config/site';
+import { defaultAllowlistAddress } from '../../../lib/allowlistAddress';
+import { UrlField } from '../../../components/ui/UrlField';
 import { Card, CardBody, CardHeader } from '../../../components/ui/Card';
+import { AllowlistSettings } from '../../config/AllowlistSettings';
+import { entriesFromWhitelist } from '../../config/whitelistGroups';
 import { LoadingRegion, PageHeader, Skeleton, Stack } from '../../../components/ui/Layout';
 import { EmptyState, ErrorState } from '../../../components/ui/States';
 import {
@@ -29,6 +34,23 @@ function CardSkeleton({ label }: { label: string }) {
       <Skeleton className="h-4 w-full" />
       <Skeleton className="h-4 w-2/3" />
     </LoadingRegion>
+  );
+}
+
+function DefaultAllowlist({ whitelist, published }: { whitelist: string; published: boolean }) {
+  return (
+    <Card as="section" aria-labelledby="publish-allowlist">
+      <CardHeader title="Allowlists" titleId="publish-allowlist" />
+      <AllowlistSettings target="default" patterns={entriesFromWhitelist(whitelist)} />
+      {published ? (
+        <CardBody className="grid gap-2 border-t border-border">
+          <p className="text-[13px] text-text-secondary">
+            Adblock is this address. Plain adds ?format=plain. Hosts is not offered.
+          </p>
+          <UrlField url={defaultAllowlistAddress(SITE_URL)} label="Default allowlist" />
+        </CardBody>
+      ) : null}
+    </Card>
   );
 }
 
@@ -112,6 +134,10 @@ export default function DefaultListsPage() {
         {ready ? (
           <>
             <SyncCard config={ready.config} status={ready.status} now={now} />
+            <DefaultAllowlist
+              whitelist={ready.config.whitelist}
+              published={ready.config.publish_allowlist}
+            />
             <PublishedLists now={now} />
             <Card as="section" aria-labelledby="default-config">
               <CardHeader

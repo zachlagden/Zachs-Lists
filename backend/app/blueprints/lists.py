@@ -7,6 +7,7 @@ from typing import Any
 
 from flask import Blueprint, Response, abort, current_app, jsonify, request
 
+from app.allowlist import ALLOWLIST_NAME, allowlist_format, is_blocklist_catalog_name
 from app.models.analytics import Analytics
 from app.models.featured_list import FeaturedList
 from app.models.system_config import SystemConfig
@@ -67,11 +68,34 @@ def _serve(
     return response
 
 
+def _serve_allowlist(output_dir: str, username: str | None) -> Response:
+    """Serve a published Pi-hole v6 allowlist. The bare URL is adblock format."""
+    format_type = allowlist_format(request.args.get("format"))
+    if format_type is None:
+        abort(404)
+    file = published_lists.stored_file(
+        os.path.join(output_dir, f"{ALLOWLIST_NAME}_{format_type}.txt.gz")
+    )
+    if file is None:
+        abort(404)
+    response = _serve(
+        file, Analytics.TYPE_ALLOWLIST, ALLOWLIST_NAME, username, format_type
+    )
+    if username is not None:
+        response.headers["X-Username"] = username
+    return response
+
+
 @lists_public_bp.route("/lists/<name>.txt")
 def serve_default_list(name: str) -> Response | tuple[Response, int]:
     """Serve default/official blocklist files."""
     if not name or not name.replace("_", "").isalnum():
         abort(404)
+
+    if name == ALLOWLIST_NAME:
+        if not SystemConfig.is_allowlist_published():
+            abort(404)
+        return _serve_allowlist(_default_output_dir(), None)
 
     format_type = published_lists.requested_format(request.args.get("format"))
     try:
@@ -103,6 +127,11 @@ def serve_user_list(username: str, name: str) -> Response | tuple[Response, int]
     user = User.get_by_username(username)
     if not user or not user.is_enabled or user.is_banned:
         abort(404)
+
+    if name == ALLOWLIST_NAME:
+        if not user.publish_allowlist:
+            abort(404)
+        return _serve_allowlist(user.get_output_dir(), username)
 
     list_info = user.get_list(name)
     if not list_info:
@@ -150,7 +179,11 @@ def get_featured_lists():
         if not user or not user.is_enabled or user.is_banned:
             continue
 
-        list_info = user.get_list(f.get("list_name"))
+        list_name = f.get("list_name")
+        if not isinstance(list_name, str) or not is_blocklist_catalog_name(list_name):
+            continue
+
+        list_info = user.get_list(list_name)
         if not list_info:
             continue
 

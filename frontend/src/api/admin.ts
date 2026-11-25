@@ -112,6 +112,9 @@ export interface JobsPerDayResponse {
 export interface DefaultConfigUpdate {
   config?: string;
   whitelist?: string;
+  publish_allowlist?: boolean;
+  apply_whitelist_to_blocklists?: boolean;
+  allowlist_sources?: string[];
 }
 
 export interface AdminFeaturedResponse {
@@ -329,8 +332,15 @@ export function fetchDefaultConfig(): Promise<DefaultConfig> {
   return get<DefaultConfig>('/api/admin/default/config');
 }
 
-export function updateDefaultConfig(update: DefaultConfigUpdate): Promise<{ success: boolean }> {
-  return put<{ success: boolean }>('/api/admin/default/config', update);
+export function updateDefaultConfig(
+  update: DefaultConfigUpdate,
+): Promise<{
+  success: boolean;
+  publish_allowlist: boolean;
+  apply_whitelist_to_blocklists?: boolean;
+  allowlist_sources?: DefaultConfig['allowlist_sources'];
+}> {
+  return put('/api/admin/default/config', update);
 }
 
 export function fetchDefaultSync(): Promise<DefaultSyncStatus> {

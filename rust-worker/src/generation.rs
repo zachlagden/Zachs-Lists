@@ -356,6 +356,10 @@ pub fn prune_generations(
 }
 
 fn is_legacy_output_name(name: &str) -> bool {
+    // Published allowlists are written by the API and stay in this directory.
+    if crate::allowlist_files::is_allowlist_artifact(name) {
+        return false;
+    }
     name.ends_with(".txt.gz") || name.ends_with(".txt") || name.ends_with(".partial")
 }
 

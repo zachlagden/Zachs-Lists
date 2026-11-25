@@ -43,7 +43,9 @@ Optional settings:
 
 - `ENFORCE_DOMAIN_LIMIT=true` makes a replayed build that is over the domain limit fail instead of completing with a warning.
 - `WORKER_BIN` is the path to a built worker binary. See [What needs the worker](#what-needs-the-worker).
-- `ROOT_GITHUB_ID=1000002` makes the seeded admin, `sam`, the root user.
+- `ROOT_GITHUB_ID=1000002` makes the seeded admin, `sam`, the root user. Production needs this id as well. It is the account's numeric GitHub user id.
+- `BLOCKLIST_GENERATOR_HOST` overrides the hostname stamped on generated list files. When it is unset, the host is taken from `FRONTEND_URL`, then from `backend/app/blocklist_generator_host.txt`.
+- Publishing a Pi-hole v6 allowlist is off until `publish_allowlist` is set. An existing database without that field stays unpublished.
 
 No setting turns the scheduler off. In development it does three things worth knowing about:
 

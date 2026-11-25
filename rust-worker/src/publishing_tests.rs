@@ -6,6 +6,8 @@ use std::path::PathBuf;
 use crate::config::DEFAULT_TARGET;
 use crate::generation::{generations_dir, read_manifest, MANIFEST_NAME};
 use crate::source_cache_test_server::{Reply, TestServer};
+#[cfg(test)]
+use crate::stages::generate_outputs;
 use crate::test_support::{queued_job, stored_job};
 
 const FIRST_BODY: &[u8] = b"first.example\nshared.example\n";

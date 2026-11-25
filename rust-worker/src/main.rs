@@ -1,3 +1,6 @@
+mod allowlist_compose;
+mod allowlist_files;
+mod allowlist_render;
 mod cancellation;
 mod config;
 mod db;
@@ -6,6 +9,7 @@ mod downloader;
 mod extractor;
 mod generation;
 mod generator;
+mod generator_host;
 mod inputs_digest;
 mod processor;
 mod progress_tracker;
@@ -91,6 +95,7 @@ async fn run_worker() -> Result<()> {
     let config = Config::from_env();
     info!("Worker ID: {}", config.worker_id);
     info!("Data directory: {:?}", config.data_dir);
+    info!("List file hostname: {}", config.generator_host);
     info!(
         "Builds over the domain limit {}",
         if config.enforce_domain_limit {

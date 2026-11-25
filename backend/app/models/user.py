@@ -12,6 +12,7 @@ from pymongo.collection import Collection
 from pymongo.errors import DuplicateKeyError
 from flask import current_app
 
+from app.allowlist import is_blocklist_catalog_name
 from app.extensions import mongo
 from app.utils.config_revision import ConfigRevisionConflict
 from app.utils.time import utc_iso, week_start
@@ -203,13 +204,18 @@ class User:
         return self._data.get("lists", [])
 
     def serialized_lists(self) -> List[Dict[str, Any]]:
+        visible = [
+            entry
+            for entry in self.lists
+            if isinstance(entry, dict) and is_blocklist_catalog_name(entry.get("name"))
+        ]
         return [
             (
                 {**entry, "last_updated": utc_iso(entry["last_updated"])}
                 if isinstance(entry.get("last_updated"), datetime)
                 else entry
             )
-            for entry in self.lists
+            for entry in visible
         ]
 
     @property
@@ -317,6 +323,58 @@ class User:
 
         config = self._data.get("config", {})
         return config.get(field)
+
+    @property
+    def publish_allowlist(self) -> bool:
+        """Whether this user's whitelist is published as a Pi-hole allowlist."""
+        return self.config.get("publish_allowlist") is True
+
+    def set_publish_allowlist(self, enabled: bool) -> None:
+        """Store the allowlist publication opt-in. Defaults to off when unset."""
+        mongo.db[self.COLLECTION].update_one(
+            {"_id": self._id},
+            {
+                "$set": {
+                    "config.publish_allowlist": enabled,
+                    "updated_at": datetime.utcnow(),
+                }
+            },
+        )
+        if not isinstance(self._data.get("config"), dict):
+            self._data["config"] = {}
+        self._data["config"]["publish_allowlist"] = enabled
+
+    def set_allowlist_preferences(
+        self,
+        *,
+        publish_allowlist: bool | None = None,
+        apply_whitelist_to_blocklists: bool | None = None,
+        allowlist_sources: list | None = None,
+    ) -> None:
+        """Store allowlist opt-ins. Omitted fields are left unchanged."""
+        fields: Dict[str, Any] = {}
+        if publish_allowlist is not None:
+            fields["config.publish_allowlist"] = publish_allowlist
+        if apply_whitelist_to_blocklists is not None:
+            fields["config.apply_whitelist_to_blocklists"] = (
+                apply_whitelist_to_blocklists
+            )
+        if allowlist_sources is not None:
+            fields["config.allowlist_sources"] = allowlist_sources
+        if not fields:
+            return
+        fields["updated_at"] = datetime.utcnow()
+        mongo.db[self.COLLECTION].update_one({"_id": self._id}, {"$set": fields})
+        if not isinstance(self._data.get("config"), dict):
+            self._data["config"] = {}
+        if publish_allowlist is not None:
+            self._data["config"]["publish_allowlist"] = publish_allowlist
+        if apply_whitelist_to_blocklists is not None:
+            self._data["config"][
+                "apply_whitelist_to_blocklists"
+            ] = apply_whitelist_to_blocklists
+        if allowlist_sources is not None:
+            self._data["config"]["allowlist_sources"] = allowlist_sources
 
     # List methods
     def get_list(self, name: str) -> Optional[Dict[str, Any]]:

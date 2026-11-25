@@ -135,9 +135,11 @@ export function useConfigActions(
       config: server.sources,
       revision: server.revision,
     });
-    client.setQueryData<WhitelistResponse>(configKeys.whitelist(), {
+    client.setQueryData<WhitelistResponse>(configKeys.whitelist(), (current) => ({
+      ...current,
       whitelist: server.whitelist,
-    });
+      publish_allowlist: current?.publish_allowlist ?? false,
+    }));
   };
 
   const refetchConfig = () =>

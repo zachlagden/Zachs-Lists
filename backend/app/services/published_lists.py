@@ -15,6 +15,7 @@ from flask import Response, request, send_file
 from werkzeug.datastructures import Accept
 from werkzeug.http import parse_accept_header
 
+from app.allowlist import is_blocklist_catalog_name
 from app.utils.time import utc_iso
 
 logger = logging.getLogger(__name__)
@@ -215,6 +216,11 @@ def _published_file(
     )
 
 
+def stored_file(path: str) -> ListFile | None:
+    """A file kept beside the generation directories, such as a published allowlist."""
+    return _legacy_file(path)
+
+
 def _legacy_file(path: str) -> ListFile | None:
     try:
         status = os.stat(path)
@@ -397,7 +403,7 @@ def legacy_summaries(
         if parsed is None or not entry.is_file():
             continue
         name, format_type = parsed
-        if not _LIST_NAME.fullmatch(name):
+        if not _LIST_NAME.fullmatch(name) or not is_blocklist_catalog_name(name):
             continue
         status = entry.stat()
         summary = lists.setdefault(

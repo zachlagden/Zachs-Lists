@@ -25,6 +25,7 @@ pub fn test_config(db: &Database, data_dir: &Path, worker_id: &str) -> Config {
         mongo_connect_timeout_secs: 2,
         progress_update_interval_ms: 100,
         enforce_domain_limit: false,
+        generator_host: crate::generator_host::BLOCKLIST_GENERATOR_HOST.to_string(),
     }
 }
 

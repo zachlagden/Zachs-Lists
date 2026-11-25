@@ -221,6 +221,9 @@ def test_worker_bin_defaults_to_the_path_the_image_and_entrypoint_use() -> None:
 def whitelist_client(app: Flask, user: Mock) -> Any:
     app.config["WORKER_BIN"] = WORKER_BIN
     user.limits = {"max_config_size_mb": 10}
+    user.publish_allowlist = False
+    user.get_output_dir.return_value = "/tmp/zachs-lists-allowlist-unused"
+    user.get_config.return_value = ""
     app.register_blueprint(user_blueprint.user_bp, url_prefix="/api/user")
     client = app.test_client()
     with client.session_transaction() as session:

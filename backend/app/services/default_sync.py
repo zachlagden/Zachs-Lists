@@ -11,6 +11,7 @@ from flask import current_app
 
 from app.extensions import mongo
 from app.models.system_config import SystemConfig
+from app.services.allowlist_publish import sync_default_allowlist
 from app.utils.safe_http import FetchedBody, source_body
 from app.utils.time import utc_iso
 from app.utils.validators import (
@@ -232,6 +233,7 @@ def _sync(force: bool, refetch: bool, now: datetime) -> SyncResult:
         },
         upsert=True,
     )
+    sync_default_allowlist()
     return SyncResult(
         STATUS_UPDATED,
         changed=True,

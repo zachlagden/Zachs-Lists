@@ -250,6 +250,8 @@ fn legacy_flat_files_are_removed_and_generations_are_left_alone() {
         fs::write(output.path().join(legacy), b"legacy").unwrap();
     }
     fs::write(output.path().join("notes.md"), b"kept").unwrap();
+    fs::write(output.path().join("allowlist_adblock.txt.gz"), b"kept").unwrap();
+    fs::write(output.path().join("allowlist_plain.txt"), b"kept").unwrap();
 
     assert_eq!(remove_legacy_flat_files(output.path()).unwrap(), 4);
 
@@ -258,7 +260,15 @@ fn legacy_flat_files_are_removed_and_generations_are_left_alone() {
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
     left.sort();
-    assert_eq!(left, [GENERATIONS_DIR, "notes.md"]);
+    assert_eq!(
+        left,
+        [
+            "allowlist_adblock.txt.gz",
+            "allowlist_plain.txt",
+            GENERATIONS_DIR,
+            "notes.md",
+        ]
+    );
     assert!(manifest_exists(output.path(), &current));
     assert_eq!(
         remove_legacy_flat_files(&output.path().join("missing")).unwrap(),

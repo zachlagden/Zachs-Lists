@@ -79,7 +79,31 @@ https://lists.zachlagden.uk/u/yourname/all_domains.txt?format=adblock
 https://lists.zachlagden.uk/u/yourname/all_domains.txt?format=plain
 ```
 
+Pi-hole v6 can subscribe to the Adblock file. That file keeps `||domain^` rules from adblock-format sources, including subdomain coverage. The hosts and plain files write only the domain from the rule (`example.com` from `||example.com^`). Use Adblock when you want those sources unchanged.
+
+An existing install can update stored source URLs from the command line. See [Updating stored source URLs](docs/source-urls.md).
+
 That's it. Your blocklist will auto-update weekly.
+
+### Subscribe to a public allowlist
+
+The whitelist can also include a public allowlist from the catalog. HaGeZi Allowlist Referral (GPL-3.0) and GoodnessJSON Pi-hole Whitelist (MIT) are seeded when those URLs are not already in the library. Nothing is selected until you add it on the Configuration page, under Whitelist. On the next build those domains are added to your own whitelist lines. Apply whitelist to blocklists stays on unless you turn it off, and while it is on the subscribed domains are removed from your blocklists too. Turning that off without publishing the allowlist is refused, because the whitelist would not apply anywhere.
+
+### Publish a Pi-hole v6 allowlist
+
+On the Config page, opt in to publish the whitelist itself (not only the domains it removes from blocklists). Like your blocklists, that URL is readable by anyone who can reach this instance, and it contains your whitelist entries.
+
+```bash
+# Pi-hole v6 allow-type adlist
+https://lists.zachlagden.uk/u/yourname/allowlist.txt
+```
+
+`?format=plain` is optional and lists exact domains only. It does not honor `@@` or `*.` subdomain semantics. There is no hosts-format allowlist. The default config uses the same opt-in at `/lists/allowlist.txt`.
+
+- `example.com` becomes `example.com`
+- `@@example.com` (apex and subdomains) becomes `@@||example.com^`
+- `*.example.com` (subdomains only) becomes `@@||example.com^`, which also allows the apex
+- `/regex/` is not emitted. Add it locally with `pihole --allow-regex`
 
 ---
 
@@ -96,7 +120,7 @@ That's it. Your blocklist will auto-update weekly.
 
 **2. Download** — The Rust worker fetches all sources in parallel (10 concurrent downloads). Smart caching means unchanged sources aren't re-downloaded.
 
-**3. Whitelist** — Your whitelist patterns filter out false positives. Support for exact matches, `*.wildcard.com`, `@@subdomain` matching, and `/regex/` patterns.
+**3. Whitelist** — Your whitelist patterns filter out false positives. Support for exact matches, `*.wildcard.com`, `@@example.com` (apex and subdomains), and `/regex/` patterns. You can opt in to publish that whitelist as a Pi-hole v6 allowlist.
 
 **4. Generate** — Deduplicated domains are output in three formats: hosts file (Pi-hole native), plain text, and Adblock syntax.
 
@@ -147,15 +171,17 @@ That's it. Your blocklist will auto-update weekly.
 
 Works with any DNS blocker or browser extension that accepts blocklists:
 
-| Platform          | Formats               |
-| ----------------- | --------------------- |
-| **Pi-hole**       | hosts, plain          |
-| **AdGuard Home**  | hosts, plain, adblock |
-| **uBlock Origin** | adblock               |
-| **AdBlock Plus**  | adblock               |
-| **Blocky**        | plain                 |
-| **NextDNS**       | plain                 |
-| **ControlD**      | plain                 |
+| Platform          | Formats                    |
+| ----------------- | -------------------------- |
+| **Pi-hole**       | hosts, plain; v6 allowlist |
+| **AdGuard Home**  | hosts, plain, adblock      |
+| **uBlock Origin** | adblock                    |
+| **AdBlock Plus**  | adblock                    |
+| **Blocky**        | plain                      |
+| **NextDNS**       | plain                      |
+| **ControlD**      | plain                      |
+
+Adblock lists are written as `||domain^`. Pi-hole v6 and AdGuard Home block that form. A `$` option is not copied: Pi-hole ignores any rule that contains one, so the domain would not be blocked.
 
 If it accepts a URL to a blocklist, it'll work with Zach's Lists.
 
@@ -211,6 +237,30 @@ _Discover community-curated blocklists_
 Want to run your own instance? Full deployment instructions (Docker + manual) are available in the documentation:
 
 **[Self-Hosting Guide →](https://lists.docs.zachlagden.uk/zachs-lists/self-hosting)**
+
+Copy `.env.example` to `.env`. `ROOT_USERNAME` is the root admin's GitHub login. Production also requires `ROOT_GITHUB_ID`, that account's numeric GitHub user id. Find it at `https://api.github.com/users/<username>`. See `.env.example`.
+
+Generated list headers name this instance. The hostname comes from `FRONTEND_URL`, and falls back to `lists.zachlagden.uk` when that URL has no hostname, so a public instance that still uses that name keeps the same header text. The container entrypoint passes the resolved host to the worker as `BLOCKLIST_GENERATOR_HOST`. Leave that variable unset unless you need to override it. The worker includes the hostname in the build's input digest and skips a rebuild only when that digest still matches the published generation, so changing the hostname regenerates list files. The first build after upgrading does not match digests written before the hostname was included, and publishes again. See `.env.example`.
+
+---
+
+## Backups
+
+`backup-zachs-lists.sh` writes one archive under `./backups/`. That archive contains `.env` and a full MongoDB dump of the `blocklist` database, plus `./data` when that directory is present. `.env` holds application secrets, including `SECRET_KEY` and the GitHub OAuth client secret, and the dump is a full copy of the database. Treat the archive as sensitive. `./backups/` is gitignored, and the script creates the backup directory and archive owner-only (`umask 077`, archive mode `600`).
+
+Leave `BACKUP_PASSPHRASE_FILE` unset for an unencrypted `.tar.gz` with those permissions. To encrypt, set it to a file that contains the passphrase. The script writes `zachs-lists_<timestamp>.tar.gz.gpg` and deletes the plaintext archive. It exits with an error if `gpg` is missing or that file is not readable.
+
+```bash
+BACKUP_PASSPHRASE_FILE=/path/to/backup-passphrase ./backup-zachs-lists.sh
+```
+
+Decrypt and extract an encrypted archive with:
+
+```bash
+gpg -d file.tar.gz.gpg | tar xz
+```
+
+Pass the extracted directory, or an unencrypted `.tar.gz`, to `./restore-zachs-lists.sh`.
 
 ---
 

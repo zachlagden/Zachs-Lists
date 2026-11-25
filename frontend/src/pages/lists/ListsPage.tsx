@@ -23,7 +23,8 @@ export default function ListsPage() {
 
   if (!user) return null;
 
-  const hasLists = (lists.data?.lists.length ?? 0) > 0;
+  const hasLists =
+    (lists.data?.lists.length ?? 0) > 0 || Boolean(lists.data?.publish_allowlist);
 
   return (
     <>
@@ -44,10 +45,18 @@ export default function ListsPage() {
               lists={lists.data}
               publishedBuild={publishedJob(jobs.data?.jobs ?? [], lists.data.generation_id)}
               now={now}
+              allowlist={
+                lists.data.publish_allowlist
+                  ? {
+                      ruleCount: lists.data.allowlist?.rule_count ?? null,
+                      publishedAt: lists.data.allowlist?.published_at ?? null,
+                    }
+                  : null
+              }
             />
             <p className="max-w-[78ch] text-[13px] text-text-secondary">
-              Every published list is public. Anyone who has an address can download the list, and
-              the address stays the same after each rebuild.{' '}
+              Anyone with an address can download a published list, and the address stays the same
+              after each rebuild.{' '}
               {analytics.data
                 ? describeDownloads(analytics.data.totals, analytics.data.period_days)
                 : analytics.isError

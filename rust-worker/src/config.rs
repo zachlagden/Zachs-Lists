@@ -25,6 +25,12 @@ pub struct Config {
     pub mongo_connect_timeout_secs: u64,
     pub progress_update_interval_ms: u64,
     pub enforce_domain_limit: bool,
+    /// Hostname stamped on generated blocklist files.
+    ///
+    /// `BLOCKLIST_GENERATOR_HOST` when that variable is set. Otherwise the
+    /// hostname of `FRONTEND_URL`, or the shared fallback when that URL has
+    /// no hostname. The same value is part of the build input digest.
+    pub generator_host: String,
 }
 
 pub const DEFAULT_TARGET: &str = "__default__";
@@ -79,6 +85,7 @@ impl Config {
             enforce_domain_limit: crate::domain_limit::is_enforced(
                 env::var("ENFORCE_DOMAIN_LIMIT").ok().as_deref(),
             ),
+            generator_host: crate::generator_host::from_env(),
         }
     }
 

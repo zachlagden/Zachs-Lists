@@ -70,8 +70,9 @@ pub struct CategoryDomains {
     /// Map from category name to domains in that category
     /// None key = uncategorized sources
     pub by_category: HashMap<Option<String>, HashSet<String>>,
-    /// Raw adblock rules keyed by domain (for adblock output passthrough)
-    /// Only populated for domains that came from adblock-format sources
+    /// Raw adblock rules keyed by domain, from adblock-format sources only.
+    /// A later source replaces an earlier one. Generation does not copy `$`
+    /// options from the stored text.
     pub adblock_rules: HashMap<String, RankedRule>,
 }
 
@@ -308,6 +309,7 @@ pub struct GeneratedOutput {
     pub categories: BTreeMap<String, u64>,
 }
 
+#[cfg(test)]
 pub fn generate_outputs(
     output_dir: PathBuf,
     identity: BuildIdentity,
@@ -315,9 +317,27 @@ pub fn generate_outputs(
     cancellation: &Cancellation,
     report: &(dyn Fn(GenerationEvent) + Send + Sync),
 ) -> Result<GeneratedOutput> {
+    generate_outputs_with_host(
+        output_dir,
+        identity,
+        domains,
+        cancellation,
+        report,
+        crate::generator_host::BLOCKLIST_GENERATOR_HOST,
+    )
+}
+
+pub fn generate_outputs_with_host(
+    output_dir: PathBuf,
+    identity: BuildIdentity,
+    domains: CategoryDomains,
+    cancellation: &Cancellation,
+    report: &(dyn Fn(GenerationEvent) + Send + Sync),
+    generator_host: &str,
+) -> Result<GeneratedOutput> {
     category_list_names(domains.by_category.keys())?;
     let unfinished = UnfinishedGeneration::create(&output_dir)?;
-    let generator = OutputGenerator::new(unfinished.directory());
+    let generator = OutputGenerator::with_host(unfinished.directory(), generator_host);
     let control = GenerationControl {
         cancellation,
         report,

@@ -57,6 +57,7 @@ function list(name: string, domainCount: number): UserList {
 function listsResponse(overrides: Partial<UserListsResponse> = {}): UserListsResponse {
   return {
     lists: [list('all_domains', 3000), list('advertising', 1780), list('tracking', 1220)],
+    publish_allowlist: false,
     published_at: '2026-11-08T06:42:00.000Z',
     generation_id: GENERATION,
     stats: {

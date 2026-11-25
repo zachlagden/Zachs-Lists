@@ -34,8 +34,9 @@ RUN mkdir src && echo 'fn main() {}' > src/main.rs \
     && cargo build --release \
     && rm -rf src target/release/deps/blocklist_worker*
 
-# Build actual worker
+# Build actual worker. The fallback hostname is shared with the Python app.
 COPY rust-worker/src ./src
+COPY backend/app/blocklist_generator_host.txt /build/backend/app/blocklist_generator_host.txt
 RUN cargo build --release
 
 # ==============================================================================
@@ -53,7 +54,8 @@ WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy backend source
+# Copy backend source. allowlist_catalog.json sits in this tree and is the
+# seed the API reads at runtime; it is not under tests/.
 COPY backend/ ./backend/
 
 # Copy built frontend

@@ -25,7 +25,9 @@ class Analytics:
 
     TYPE_DEFAULT = "default"
     TYPE_USER = "user"
-    LIST_TYPES = (TYPE_DEFAULT, TYPE_USER)
+    # Allowlist downloads are stored separately and are not blocklist totals.
+    TYPE_ALLOWLIST = "allowlist"
+    LIST_TYPES = (TYPE_DEFAULT, TYPE_USER, TYPE_ALLOWLIST)
 
     SCHEMA_VERSION = 2
     RETENTION_DAYS = 90
